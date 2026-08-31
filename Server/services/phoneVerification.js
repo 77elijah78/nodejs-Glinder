@@ -33,17 +33,12 @@ try {
     
 
     const response = await axios(config);
-      
-    if (response.data.message === "موفق"){
-        console.log(response.data)
-            return code;
-            
-    } else {
-        console.log(code)
-        throw Error ("Verification code is incorect")
+
+    if (response.data && response.data.message === "موفق") {
+        return code;
     }
-        
-    
+
+    throw new Error("Failed to send verification SMS");
 } catch (error) {
     console.error("Verification failed:", error.message);
     throw error;
