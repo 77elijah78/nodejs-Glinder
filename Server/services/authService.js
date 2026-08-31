@@ -10,7 +10,7 @@ async function registerUser(firstName, lastName, phoneNumber, password) {
 }
 
 async function loginUser(phoneNumber, password) {
-  const user = await User.findOne({ phoneNumber });
+  const user = await User.findOne({ phoneNumber }).select('+password');
   if (!user || !(await bcrypt.compare(password, user.password))) {
     throw new Error('auth failed!');
   }

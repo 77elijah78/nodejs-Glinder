@@ -2,14 +2,18 @@ const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 const { v4: uuidv4 } = require('uuid');
 
+const StatSchema = new mongoose.Schema({
+  buttonId: { type: String, required: true },
+  state: { type: Number, default: 0 }
+}, { _id: true });
 
 const UserSchema = new mongoose.Schema({
-  firstName: String,
-  lastName: String,
-  phoneNumber: { type: String, unique: true },
-  password: String,
+  firstName: { type: String, required: true, trim: true },
+  lastName: { type: String, required: true, trim: true },
+  phoneNumber: { type: String, unique: true, required: true },
+  password: { type: String, required: true, select: false },
   clientId: { type: String, unique: true, default: uuidv4 },
-  stats: {type: [{"buttonId":String,"state":Number}], default:[]}
+  stats: { type: [StatSchema], default: [] }
 });
 
 // Hash password before saving
