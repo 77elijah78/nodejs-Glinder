@@ -1,10 +1,8 @@
 const express = require('express');
 const { registerUser, loginUser } = require('../services/authService');
-const { verify } = require('jsonwebtoken');
-const {verifyUser}= require('../services/phoneVerification')
+const { verifyUser } = require('../services/phoneVerification');
 const User = require('../models/userModel');
-const { stringify } = require('uuid');
-const { getDevices } = require('../services/countDevices')
+const { getDevices } = require('../services/countDevices');
 
 const router1 = express.Router();
 
@@ -44,33 +42,35 @@ router1.post('/login', async (req, res) => {
   }
 });
 
-router1.post('/verification',async (req,res)=>{
+router1.post('/verification', async (req, res) => {
   try {
-    
-    const {phoneNumber,code} = req.body;
-    const storeCode = verificationStore[phoneNumber]?.code;
-    const{firstName,lastName,password} = verificationStore[phoneNumber];
-    
-    if(storeCode == code){
+    const { phoneNumber, code } = req.body;
+    const stored = verificationStore[phoneNumber];
+    if (!stored) {
+      return res.status(400).json({ error: 'No verification pending for this number' });
+    }
+
+    const storeCode = stored.code;
+    const { firstName, lastName, password } = stored;
+
+    if (storeCode == code) {
       const user = await registerUser(firstName, lastName, phoneNumber, password);
       delete verificationStore[phoneNumber];
-      return res.json({message: "موفق"})
+      return res.json({ message: "موفق" });
     }
-    throw Error ("Verification code is incorect")
-    
-  }
-  catch (error) {
+    throw new Error("Verification code is incorect");
+  } catch (error) {
     res.status(400).json({ error: error.message });
   }
 });
 
-router1.post('/getcondevices',async (req,res)=>{
-try {
-
-  const { esp , app } = await getDevices(req.body.clientId)
-  res.json(esp)
-} catch (error) {
-}
-}) 
+router1.post('/getcondevices', async (req, res) => {
+  try {
+    const counts = await getDevices(req.body.clientId);
+    res.json(counts);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
 
 module.exports = router1;
