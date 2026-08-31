@@ -15,7 +15,7 @@ async function loginUser(phoneNumber, password) {
     throw new Error('auth failed!');
   }
 
-  const token = jwt.sign({ clientId: user._id }, SECRET_KEY, { expiresIn: '1h' });
+  const token = jwt.sign({ clientId: user.clientId }, SECRET_KEY, { expiresIn: '1h' });
   return { user, token };
 }
 
