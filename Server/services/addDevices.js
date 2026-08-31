@@ -1,17 +1,14 @@
-import User from "../models/userModel"
+const User = require("../models/userModel");
 
-
-const addDevices = async (buttonId,clientId) => {
-    let zero = 0
+const addDevices = async (buttonId, clientId) => {
     try {
         await User.updateOne(
-            { clientId: [clientId] },
-            { $push: { stats:{buttonId,zero} } }
+            { clientId },
+            { $push: { stats: { buttonId, state: 0 } } }
         );
     } catch (error) {
         console.error("Error adding device:", error);
     }
-}
+};
 
-
-export default addDevices;
+module.exports = addDevices;

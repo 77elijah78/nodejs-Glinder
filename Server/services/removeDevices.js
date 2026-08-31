@@ -1,15 +1,14 @@
-import User from "../models/userModel";
+const User = require("../models/userModel");
 
-
-const removeDevices = async (name,clientId) => {
+const removeDevices = async (name, clientId) => {
     try {
         await User.updateOne(
-            { clientId: [clientId] },
-            { $pop: { [name]: 1 } }
+            { clientId },
+            { $pull: { stats: { buttonId: name } } }
         );
     } catch (error) {
         console.error("Error removing device:", error);
-    }   }
+    }
+};
 
-
-    export default removeDevices;
+module.exports = removeDevices;
