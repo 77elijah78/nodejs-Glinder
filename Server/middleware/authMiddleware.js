@@ -1,6 +1,5 @@
 const jwt = require('jsonwebtoken');
-
-const SECRET_KEY = 'your_super_secret_key';
+const { SECRET_KEY } = require('../config/keys');
 
 function verifyToken(req, res, next) {
   const token = req.headers.authorization?.split(' ')[1];

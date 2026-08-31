@@ -1,4 +1,5 @@
 const axios = require('axios');
+const { SMS_API_KEY } = require('../config/keys');
 
 async function verifyUser (firstName,lastName,phoneNumber,password){
 try {
@@ -23,7 +24,7 @@ try {
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'text/plain',
-          'x-api-key': 'dYhw06ibuNrelKbf5GvlFxUXnZHqgpvEsjoTe7EZrRyW58CO'
+          'x-api-key': SMS_API_KEY
         },
         data : data
       

@@ -1,8 +1,8 @@
 const WebSocket = require("ws");
 const jwt = require("jsonwebtoken");
+const { SECRET_KEY } = require("../config/keys");
 
 const clients = new Map();
-const SECRET_KEY = "your_super_secret_key";
 
 const startWebSocketServer = (server) => {
   const wss = new WebSocket.Server({ server });
