@@ -10,7 +10,19 @@ const clients = new Map();
 const startWebSocketServer = (server) => {
   const wss = new WebSocket.Server({ server });
 
+  const heartbeat = setInterval(() => {
+    wss.clients.forEach((socket) => {
+      if (socket.isAlive === false) return socket.terminate();
+      socket.isAlive = false;
+      socket.ping();
+    });
+  }, 30000);
+
+  wss.on('close', () => clearInterval(heartbeat));
+
   wss.on("connection", (ws, req) => {
+    ws.isAlive = true;
+    ws.on('pong', () => { ws.isAlive = true; });
     const userAgent = req.headers['user-agent'];
     ws.userAgent = userAgent
     const token = req.headers.authorization?.split(" ")[1];
@@ -33,56 +45,50 @@ const startWebSocketServer = (server) => {
 
 
       ws.on("message", (message) => {
-        const data = JSON.parse(message);
-        const targetSockets = clients.get(data.targetId);
+        let data;
         try {
-          if (targetSockets && targetSockets.length > 0) {
-            targetSockets.forEach((targetSocket) => {
-              if (data.payload && targetSocket.readyState === WebSocket.OPEN && targetSocket.userAgent === 'insomnia/11.5.0') {
-                let payload = data.payload
-                targetSocket.send(
-                  JSON.stringify(`${payload}`)
-                );
-                
-                
-              }
-              if (data.payload1 && targetSocket.readyState === WebSocket.OPEN && targetSocket.userAgent === 'okhttp/4.12.0') {
-                const payload = data.payload1
-                targetSocket.send(
-                  JSON.stringify(`${payload}`)
-                );
-                
-                const id = payload.split("FL=")[1].split("&")[0];
-                const action = payload.split("A=")[1].split("#")[0];
-                updateDevices(id, action, data.targetId);
-                
-              }
-
-              if (data.addDevice && targetSocket.readyState === WebSocket.OPEN) {
-                addDevices(data.addDevice, data.targetId);
-                targetSocket.send(
-                  JSON.stringify(`Device ${data.addDevice} added`)
-                );
-              }
-
-              if (data.removeDevice && targetSocket.readyState === WebSocket.OPEN && targetSocket.userAgent === 'okhttp/4.12.0') {
-                removeDevices(data.removeDevice, data.targetId);
-                targetSocket.send(
-                  JSON.stringify(`Device ${data.removeDevice} removed`)
-                );  
-              }
-
-              if (!targetSocket) {
-                ws.send(JSON.stringify({ error: "Target user not connected." }));
-                console.log("Target user not connected.");
-              }
-            });
-
-          }
-        } catch (error) {
-
+          data = JSON.parse(message);
+        } catch (err) {
+          return ws.send(JSON.stringify({ error: "Invalid message format" }));
         }
 
+        const targetSockets = clients.get(data.targetId);
+        if (!targetSockets || targetSockets.length === 0) {
+          return ws.send(JSON.stringify({ error: "Target user not connected." }));
+        }
+
+        try {
+          targetSockets.forEach((targetSocket) => {
+            if (targetSocket.readyState !== WebSocket.OPEN) return;
+
+            if (data.payload && targetSocket.userAgent === 'insomnia/11.5.0') {
+              const payload = data.payload;
+              targetSocket.send(JSON.stringify(`${payload}`));
+            }
+
+            if (data.payload1 && targetSocket.userAgent === 'okhttp/4.12.0') {
+              const payload = data.payload1;
+              targetSocket.send(JSON.stringify(`${payload}`));
+
+              const id = payload.split("FL=")[1].split("&")[0];
+              const action = payload.split("A=")[1].split("#")[0];
+              updateDevices(id, action, data.targetId);
+            }
+
+            if (data.addDevice) {
+              addDevices(data.addDevice, data.targetId);
+              targetSocket.send(JSON.stringify(`Device ${data.addDevice} added`));
+            }
+
+            if (data.removeDevice && targetSocket.userAgent === 'okhttp/4.12.0') {
+              removeDevices(data.removeDevice, data.targetId);
+              targetSocket.send(JSON.stringify(`Device ${data.removeDevice} removed`));
+            }
+          });
+        } catch (error) {
+          console.error("WebSocket message error:", error.message);
+          ws.send(JSON.stringify({ error: "Failed to process message" }));
+        }
       });
 
       ws.on('close', () => {
