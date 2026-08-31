@@ -1,4 +1,3 @@
-const { truncates } = require('bcryptjs');
 const { clients } = require('../services/webSocketService')
 
 
