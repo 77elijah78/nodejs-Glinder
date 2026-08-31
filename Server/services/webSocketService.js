@@ -1,6 +1,9 @@
 const WebSocket = require("ws");
 const jwt = require("jsonwebtoken");
 const { SECRET_KEY } = require("../config/keys");
+const updateDevices = require("./updateDevices");
+const addDevices = require("./addDevices");
+const removeDevices = require("./removeDevices");
 
 const clients = new Map();
 
@@ -36,7 +39,7 @@ const startWebSocketServer = (server) => {
           if (targetSockets && targetSockets.length > 0) {
             targetSockets.forEach((targetSocket) => {
               if (data.payload && targetSocket.readyState === WebSocket.OPEN && targetSocket.userAgent === 'insomnia/11.5.0') {
-                payload = data.payload
+                let payload = data.payload
                 targetSocket.send(
                   JSON.stringify(`${payload}`)
                 );
@@ -44,7 +47,7 @@ const startWebSocketServer = (server) => {
                 
               }
               if (data.payload1 && targetSocket.readyState === WebSocket.OPEN && targetSocket.userAgent === 'okhttp/4.12.0') {
-                payload = data.payload1
+                const payload = data.payload1
                 targetSocket.send(
                   JSON.stringify(`${payload}`)
                 );
