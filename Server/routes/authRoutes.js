@@ -3,10 +3,7 @@ const { registerUser, loginUser, refreshToken } = require('../services/authServi
 const { verifyUser } = require('../services/phoneVerification');
 const User = require('../models/userModel');
 const { getDevices } = require('../services/countDevices');
-
-const router1 = express.Router();
-
-const verificationStore = {}
+const verificationStore = require('../services/verificationStore');
 
 router1.post('/signup', async (req, res) => {
     try {
@@ -14,15 +11,15 @@ router1.post('/signup', async (req, res) => {
         const existingUser = await User.findOne({phoneNumber});
         if(existingUser){
           throw new Error('User already exists')
-        } 
+        }
         const code = await verifyUser(firstName, lastName, phoneNumber, password);
-        
-        verificationStore[phoneNumber] = {firstName,lastName,password,code};
-        res.json({verification: "set"})
+
+        verificationStore.set(phoneNumber, { firstName, lastName, password, code });
+        res.json({ verification: "set", expiresIn: verificationStore.ttlMs() / 1000 });
         console.log("Verification code sent");
         console.log(code)
     } catch (error) {
-        res.status(400).json({ error: error.message });
+        res.status(error.statusCode || 400).json({ error: error.message });
         console.log(`phoneNumber: ${req.body.phoneNumber} is failed to Register`  );
     }
 });
@@ -45,7 +42,7 @@ router1.post('/login', async (req, res) => {
 router1.post('/verification', async (req, res) => {
   try {
     const { phoneNumber, code } = req.body;
-    const stored = verificationStore[phoneNumber];
+    const stored = verificationStore.consume(phoneNumber);
     if (!stored) {
       return res.status(400).json({ error: 'No verification pending for this number' });
     }
@@ -55,12 +52,29 @@ router1.post('/verification', async (req, res) => {
 
     if (storeCode == code) {
       const user = await registerUser(firstName, lastName, phoneNumber, password);
-      delete verificationStore[phoneNumber];
+      verificationStore.remove(phoneNumber);
       return res.json({ message: "موفق" });
     }
     throw new Error("Verification code is incorect");
   } catch (error) {
     res.status(400).json({ error: error.message });
+  }
+});
+
+router1.post('/resend', async (req, res) => {
+  try {
+    const { phoneNumber, firstName, lastName, password } = req.body;
+    if (!phoneNumber || !firstName || !lastName || !password) {
+      return res.status(400).json({ error: 'Missing required fields' });
+    }
+    const existing = await User.findOne({ phoneNumber });
+    if (existing) return res.status(400).json({ error: 'User already exists' });
+
+    const code = await verifyUser(firstName, lastName, phoneNumber, password);
+    verificationStore.set(phoneNumber, { firstName, lastName, password, code });
+    res.json({ verification: "resent", expiresIn: verificationStore.ttlMs() / 1000 });
+  } catch (error) {
+    res.status(error.statusCode || 400).json({ error: error.message });
   }
 });
 
