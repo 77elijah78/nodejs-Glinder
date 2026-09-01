@@ -57,4 +57,41 @@ router.delete('/devices/:buttonId', asyncHandler(async (req, res) => {
     res.json({ message: 'Device removed', buttonId: device.buttonId });
 }));
 
+router.post('/devices/bulk', asyncHandler(async (req, res) => {
+    const ops = Array.isArray(req.body.devices) ? req.body.devices : null;
+    if (!ops) throw new ApiError(400, 'devices must be an array');
+
+    const results = { created: 0, updated: 0, failed: 0, errors: [] };
+    for (const d of ops) {
+        if (!d || !d.buttonId) {
+            results.failed += 1;
+            results.errors.push({ reason: 'buttonId missing' });
+            continue;
+        }
+        try {
+            const doc = await Device.findOneAndUpdate(
+                { ownerId: req.userId, buttonId: d.buttonId },
+                {
+                    $set: {
+                        name: d.name || '',
+                        type: d.type || 'switch',
+                        state: typeof d.state === 'number' ? d.state : 0,
+                        online: !!d.online
+                    }
+                },
+                { upsert: true, new: true, setDefaultsOnInsert: true }
+            );
+            if (doc.createdAt.getTime() === doc.updatedAt.getTime()) {
+                results.created += 1;
+            } else {
+                results.updated += 1;
+            }
+        } catch (err) {
+            results.failed += 1;
+            results.errors.push({ buttonId: d.buttonId, reason: err.message });
+        }
+    }
+    res.json(results);
+}));
+
 module.exports = router;
