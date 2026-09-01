@@ -1,5 +1,5 @@
 const express = require('express');
-const { registerUser, loginUser } = require('../services/authService');
+const { registerUser, loginUser, refreshToken } = require('../services/authService');
 const { verifyUser } = require('../services/phoneVerification');
 const User = require('../models/userModel');
 const { getDevices } = require('../services/countDevices');
@@ -70,6 +70,19 @@ router1.post('/getcondevices', async (req, res) => {
     res.json(counts);
   } catch (error) {
     res.status(500).json({ error: error.message });
+  }
+});
+
+router1.post('/refresh', async (req, res) => {
+  try {
+    const token = req.headers.authorization?.split(' ')[1] || req.body.token;
+    const { token: newToken, user } = await refreshToken(token);
+
+    res.setHeader('x-auth-token', newToken);
+    res.setHeader('Access-Control-Expose-Headers', 'x-auth-token');
+    res.status(200).json({ token: newToken, user });
+  } catch (error) {
+    res.status(error.statusCode || 400).json({ error: error.message });
   }
 });
 
