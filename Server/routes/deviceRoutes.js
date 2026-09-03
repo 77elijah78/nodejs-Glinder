@@ -57,6 +57,18 @@ router.delete('/devices/:buttonId', asyncHandler(async (req, res) => {
     res.json({ message: 'Device removed', buttonId: device.buttonId });
 }));
 
+router.post('/devices/:buttonId/toggle', asyncHandler(async (req, res) => {
+    const device = await Device.findOne({ ownerId: req.userId, buttonId: req.params.buttonId });
+    if (!device) throw new ApiError(404, 'Device not found');
+
+    const nextState = device.state ? 0 : 1;
+    device.state = nextState;
+    device.lastSeen = new Date();
+    await device.save();
+
+    res.json({ buttonId: device.buttonId, state: nextState });
+}));
+
 router.post('/devices/bulk', asyncHandler(async (req, res) => {
     const ops = Array.isArray(req.body.devices) ? req.body.devices : null;
     if (!ops) throw new ApiError(400, 'devices must be an array');
