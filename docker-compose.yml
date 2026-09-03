@@ -1,0 +1,28 @@
+version: "3.9"
+
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+  app:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: "3000"
+      DB_URL: "mongodb://mongo:27017/websocketDB"
+      SECRET_KEY: "${SECRET_KEY:-please-change-me-in-production}"
+      SMS_API_KEY: "${SMS_API_KEY:-}"
+      CORS_ORIGIN: "${CORS_ORIGIN:-*}"
+      NODE_ENV: "production"
+    depends_on:
+      - mongo
+
+volumes:
+  mongo_data:
