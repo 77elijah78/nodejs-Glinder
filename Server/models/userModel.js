@@ -13,6 +13,7 @@ const UserSchema = new mongoose.Schema({
   phoneNumber: { type: String, unique: true, required: true },
   password: { type: String, required: true, select: false },
   clientId: { type: String, unique: true, default: uuidv4 },
+  role: { type: String, enum: ['user', 'admin'], default: 'user', index: true },
   stats: { type: [StatSchema], default: [] }
 });
 
