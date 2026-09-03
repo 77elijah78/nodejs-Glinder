@@ -16,7 +16,16 @@ const app = express();
 const server = http.createServer(app);
 
 app.disable('x-powered-by');
-app.use(helmet());
+app.use(helmet({
+    contentSecurityPolicy: {
+        directives: {
+            defaultSrc: ["'self'"],
+            connectSrc: ["'self'", 'ws:', 'wss:'],
+            imgSrc: ["'self'", 'data:']
+        }
+    },
+    crossOriginEmbedderPolicy: false
+}));
 app.use(compression());
 app.use(cors({
     origin: CORS_ORIGIN,
