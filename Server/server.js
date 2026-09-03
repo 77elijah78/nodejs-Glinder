@@ -1,28 +1,70 @@
 const express = require('express');
 const http = require('http');
 const cors = require('cors');
-const authRoutes = require('./routes/authRoutes');
-const dbRoutes = require('./routes/dbRoutes');
-const sessionMiddleware = require('./sessions/sessions');
-const {startWebSocketServer} = require('./services/webSocketService');
-const connectDB = require('./config/db');
+const helmet = require('helmet');
+const compression = require('compression');
+const mongoose = require('mongoose');
 
+const { PORT, CORS_ORIGIN } = require('./config/keys');
+const connectDB = require('./config/db');
+const sessionMiddleware = require('./sessions/sessions');
+const { startWebSocketServer } = require('./services/webSocketService');
+const requestLogger = require('./middleware/requestLogger');
+const { notFound, errorHandler } = require('./middleware/errorMiddleware');
 
 const app = express();
 const server = http.createServer(app);
-connectDB();
-startWebSocketServer(server);
 
-
-app.use(express.json());
+app.disable('x-powered-by');
+app.use(helmet());
+app.use(compression());
 app.use(cors({
-    origin: '*',
-    exposedHeaders: ['x-auth-token'],
-  }));
+    origin: CORS_ORIGIN,
+    exposedHeaders: ['x-auth-token']
+}));
+app.use(express.json());
+app.use(requestLogger);
 app.use(sessionMiddleware);
-app.use('/api', authRoutes);
-app.use('/api/db', dbRoutes);
 
+app.use('/api', require('./routes/authRoutes'));
+app.use('/api', require('./routes/authExtras'));
+app.use('/api/auth', require('./routes/userRoutes'));
+app.use('/api/auth', require('./routes/accountRoutes'));
+app.use('/api/users', require('./routes/searchRoutes'));
+app.use('/api', require('./routes/healthRoutes'));
+app.use('/api/db', require('./routes/dbRoutes'));
+app.use('/api/db', require('./routes/deviceRoutes'));
+app.use('/api/db', require('./routes/groupRoutes'));
+app.use('/api/db', require('./routes/sceneRoutes'));
+app.use('/api', require('./routes/activityRoutes'));
+app.use('/api', require('./routes/notificationRoutes'));
+app.use('/api/ws', require('./routes/wsRoutes'));
 
+app.use(notFound);
+app.use(errorHandler);
 
-server.listen(3000, () => console.log("Server running on http://localhost:3000"));
+(async () => {
+    try {
+        await connectDB();
+        startWebSocketServer(server);
+        server.listen(PORT, () => {
+            console.log(`Server running on http://localhost:${PORT}`);
+        });
+    } catch (err) {
+        console.error('Failed to start server:', err.message);
+        process.exit(1);
+    }
+})();
+
+const shutdown = (signal) => {
+    console.log(`\n${signal} received, shutting down...`);
+    server.close(() => {
+        mongoose.connection.close(false, () => {
+            console.log('HTTP and DB connections closed');
+            process.exit(0);
+        });
+    });
+    setTimeout(() => process.exit(1), 10000).unref();
+};
+process.on('SIGINT', () => shutdown('SIGINT'));
+process.on('SIGTERM', () => shutdown('SIGTERM'));
