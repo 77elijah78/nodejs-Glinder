@@ -5,7 +5,8 @@
   "main": "Server/server.js",
   "scripts": {
     "start": "node Server/server.js",
-    "dev": "nodemon Server/server.js"
+    "dev": "nodemon Server/server.js",
+    "test": "node --test tests/*.test.js"
   },
   "dependencies": {
     "axios": "^1.14.0",
