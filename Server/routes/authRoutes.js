@@ -4,8 +4,11 @@ const { verifyUser } = require('../services/phoneVerification');
 const User = require('../models/userModel');
 const { getDevices } = require('../services/countDevices');
 const verificationStore = require('../services/verificationStore');
+const { authLimiter, verificationLimiter } = require('../middleware/rateLimiter');
 
-router1.post('/signup', async (req, res) => {
+const router1 = express.Router();
+
+router1.post('/signup', authLimiter, async (req, res) => {
     try {
       const { firstName, lastName, phoneNumber, password } = req.body;
         const existingUser = await User.findOne({phoneNumber});
@@ -24,7 +27,7 @@ router1.post('/signup', async (req, res) => {
     }
 });
 
-router1.post('/login', async (req, res) => {
+router1.post('/login', authLimiter, async (req, res) => {
   try {
     const userAgent = req.headers['user-agent'];
     console.log(userAgent)
@@ -39,7 +42,7 @@ router1.post('/login', async (req, res) => {
   }
 });
 
-router1.post('/verification', async (req, res) => {
+router1.post('/verification', verificationLimiter, async (req, res) => {
   try {
     const { phoneNumber, code } = req.body;
     const stored = verificationStore.consume(phoneNumber);
@@ -61,7 +64,7 @@ router1.post('/verification', async (req, res) => {
   }
 });
 
-router1.post('/resend', async (req, res) => {
+router1.post('/resend', verificationLimiter, async (req, res) => {
   try {
     const { phoneNumber, firstName, lastName, password } = req.body;
     if (!phoneNumber || !firstName || !lastName || !password) {
