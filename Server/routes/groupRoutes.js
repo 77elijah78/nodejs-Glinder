@@ -2,6 +2,7 @@ const express = require('express');
 const asyncHandler = require('../utils/asyncHandler');
 const ApiError = require('../utils/ApiError');
 const Group = require('../models/groupModel');
+const Device = require('../models/deviceModel');
 const verifyToken = require('../middleware/authMiddleware');
 
 const router = express.Router();
