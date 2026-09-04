@@ -9,6 +9,7 @@ const { PORT, CORS_ORIGIN } = require('./config/keys');
 const connectDB = require('./config/db');
 const sessionMiddleware = require('./sessions/sessions');
 const { startWebSocketServer } = require('./services/webSocketService');
+const scheduleRunner = require('./services/scheduleRunner');
 const requestLogger = require('./middleware/requestLogger');
 const { notFound, errorHandler } = require('./middleware/errorMiddleware');
 
@@ -58,6 +59,7 @@ app.use(errorHandler);
     try {
         await connectDB();
         startWebSocketServer(server);
+        scheduleRunner.start();
         server.listen(PORT, () => {
             console.log(`Server running on http://localhost:${PORT}`);
         });
@@ -69,6 +71,7 @@ app.use(errorHandler);
 
 const shutdown = (signal) => {
     console.log(`\n${signal} received, shutting down...`);
+    scheduleRunner.stop();
     server.close(() => {
         mongoose.connection.close(false, () => {
             console.log('HTTP and DB connections closed');
