@@ -51,6 +51,7 @@ app.use('/api/db', require('./routes/groupRoutes'));
 app.use('/api/db', require('./routes/sceneRoutes'));
 app.use('/api/db', require('./routes/scheduleRoutes'));
 app.use('/api/db', require('./routes/backupRoutes'));
+app.use('/api', require('./routes/syncRoutes'));
 app.use('/api', require('./routes/activityRoutes'));
 app.use('/api', require('./routes/notificationRoutes'));
 app.use('/api/ws', require('./routes/wsRoutes'));
