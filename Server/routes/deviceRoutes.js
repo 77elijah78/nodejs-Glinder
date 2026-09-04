@@ -2,6 +2,7 @@ const express = require('express');
 const asyncHandler = require('../utils/asyncHandler');
 const ApiError = require('../utils/ApiError');
 const Device = require('../models/deviceModel');
+const ActivityLog = require('../models/activityLogModel');
 const verifyToken = require('../middleware/authMiddleware');
 
 const router = express.Router();
@@ -66,7 +67,27 @@ router.post('/devices/:buttonId/toggle', asyncHandler(async (req, res) => {
     device.lastSeen = new Date();
     await device.save();
 
+    await ActivityLog.create({
+        ownerId: req.userId,
+        type: 'device.toggle',
+        target: device.buttonId,
+        metadata: { state: nextState, source: 'toggle' }
+    }).catch(() => {});
+
     res.json({ buttonId: device.buttonId, state: nextState });
+}));
+
+router.get('/devices/:buttonId/history', asyncHandler(async (req, res) => {
+    const device = await Device.findOne({ ownerId: req.userId, buttonId: req.params.buttonId });
+    if (!device) throw new ApiError(404, 'Device not found');
+
+    const limit = Math.min(parseInt(req.query.limit || '50', 10), 200);
+    const logs = await ActivityLog.find({
+        ownerId: req.userId,
+        target: device.buttonId
+    }).sort({ createdAt: -1 }).limit(limit);
+
+    res.json({ buttonId: device.buttonId, count: logs.length, items: logs });
 }));
 
 router.post('/devices/bulk', asyncHandler(async (req, res) => {
