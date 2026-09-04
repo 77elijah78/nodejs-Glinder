@@ -50,4 +50,50 @@ router.delete('/groups/:id', asyncHandler(async (req, res) => {
     res.json({ message: 'Group removed', id: group._id });
 }));
 
+router.post('/groups/:id/devices', asyncHandler(async (req, res) => {
+    const { buttonIds } = req.body;
+    if (!Array.isArray(buttonIds)) throw new ApiError(400, 'buttonIds must be an array');
+
+    const group = await Group.findOne({ _id: req.params.id, ownerId: req.userId });
+    if (!group) throw new ApiError(404, 'Group not found');
+
+    const next = new Set([...group.deviceIds, ...buttonIds]);
+    group.deviceIds = Array.from(next);
+    await group.save();
+    res.json(group);
+}));
+
+router.delete('/groups/:id/devices/:buttonId', asyncHandler(async (req, res) => {
+    const group = await Group.findOne({ _id: req.params.id, ownerId: req.userId });
+    if (!group) throw new ApiError(404, 'Group not found');
+
+    group.deviceIds = group.deviceIds.filter((id) => id !== req.params.buttonId);
+    await group.save();
+    res.json(group);
+}));
+
+router.post('/groups/:id/on', asyncHandler(async (req, res) => {
+    const group = await Group.findOne({ _id: req.params.id, ownerId: req.userId });
+    if (!group) throw new ApiError(404, 'Group not found');
+    if (group.deviceIds.length === 0) return res.json({ message: 'Group is empty', applied: 0 });
+
+    const result = await Device.updateMany(
+        { ownerId: req.userId, buttonId: { $in: group.deviceIds } },
+        { $set: { state: 1, lastSeen: new Date() } }
+    );
+    res.json({ message: 'Group turned on', applied: result.modifiedCount || 0 });
+}));
+
+router.post('/groups/:id/off', asyncHandler(async (req, res) => {
+    const group = await Group.findOne({ _id: req.params.id, ownerId: req.userId });
+    if (!group) throw new ApiError(404, 'Group not found');
+    if (group.deviceIds.length === 0) return res.json({ message: 'Group is empty', applied: 0 });
+
+    const result = await Device.updateMany(
+        { ownerId: req.userId, buttonId: { $in: group.deviceIds } },
+        { $set: { state: 0, lastSeen: new Date() } }
+    );
+    res.json({ message: 'Group turned off', applied: result.modifiedCount || 0 });
+}));
+
 module.exports = router;
