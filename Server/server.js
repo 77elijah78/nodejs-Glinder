@@ -55,6 +55,7 @@ app.use('/api/db', require('./routes/firmwareRoutes'));
 app.use('/api/db', require('./routes/locationRoutes'));
 app.use('/api/db', require('./routes/supportRoutes'));
 app.use('/api/db', require('./routes/deviceNoteRoutes'));
+app.use('/api/db', require('./routes/temperatureRoutes'));
 app.use('/api', require('./routes/syncRoutes'));
 app.use('/api', require('./routes/activityRoutes'));
 app.use('/api', require('./routes/notificationRoutes'));
