@@ -53,6 +53,7 @@ app.use('/api/db', require('./routes/scheduleRoutes'));
 app.use('/api/db', require('./routes/backupRoutes'));
 app.use('/api/db', require('./routes/firmwareRoutes'));
 app.use('/api/db', require('./routes/locationRoutes'));
+app.use('/api/db', require('./routes/supportRoutes'));
 app.use('/api', require('./routes/syncRoutes'));
 app.use('/api', require('./routes/activityRoutes'));
 app.use('/api', require('./routes/notificationRoutes'));
