@@ -29,9 +29,7 @@ router1.post('/signup', authLimiter, async (req, res) => {
 
 router1.post('/login', authLimiter, async (req, res) => {
   try {
-    const userAgent = req.headers['user-agent'];
-    console.log(userAgent)
-    const { user, token } = await loginUser(req.body.phoneNumber, req.body.password);
+    const { user, token } = await loginUser(req.body.phoneNumber, req.body.password, req);
 
     res.setHeader('x-auth-token', token);
     res.setHeader('Access-Control-Expose-Headers', 'x-auth-token');
