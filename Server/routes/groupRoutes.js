@@ -3,6 +3,7 @@ const asyncHandler = require('../utils/asyncHandler');
 const ApiError = require('../utils/ApiError');
 const Group = require('../models/groupModel');
 const Device = require('../models/deviceModel');
+const { broadcastTo } = require('../services/wsBroadcast');
 const verifyToken = require('../middleware/authMiddleware');
 
 const router = express.Router();
@@ -82,6 +83,14 @@ router.post('/groups/:id/on', asyncHandler(async (req, res) => {
         { ownerId: req.userId, buttonId: { $in: group.deviceIds } },
         { $set: { state: 1, lastSeen: new Date() } }
     );
+
+    for (const buttonId of group.deviceIds) {
+        broadcastTo(req.userId, {
+            type: 'group.toggle',
+            data: { buttonId, state: 1, groupId: group._id, groupName: group.name }
+        });
+    }
+
     res.json({ message: 'Group turned on', applied: result.modifiedCount || 0 });
 }));
 
@@ -94,6 +103,14 @@ router.post('/groups/:id/off', asyncHandler(async (req, res) => {
         { ownerId: req.userId, buttonId: { $in: group.deviceIds } },
         { $set: { state: 0, lastSeen: new Date() } }
     );
+
+    for (const buttonId of group.deviceIds) {
+        broadcastTo(req.userId, {
+            type: 'group.toggle',
+            data: { buttonId, state: 0, groupId: group._id, groupName: group.name }
+        });
+    }
+
     res.json({ message: 'Group turned off', applied: result.modifiedCount || 0 });
 }));
 
