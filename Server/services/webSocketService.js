@@ -25,6 +25,7 @@ const startWebSocketServer = (server) => {
     ws.on('pong', () => { ws.isAlive = true; });
     const userAgent = req.headers['user-agent'];
     ws.userAgent = userAgent
+    ws.remoteAddress = req.socket.remoteAddress || null
     const token = req.headers.authorization?.split(" ")[1];
 
     if (!token) {
@@ -52,6 +53,10 @@ const startWebSocketServer = (server) => {
           return ws.send(JSON.stringify({ error: "Invalid message format" }));
         }
 
+        if (data.ack && data.ackId) {
+          return;
+        }
+
         const targetSockets = clients.get(data.targetId);
         if (!targetSockets || targetSockets.length === 0) {
           return ws.send(JSON.stringify({ error: "Target user not connected." }));
@@ -60,6 +65,10 @@ const startWebSocketServer = (server) => {
         try {
           targetSockets.forEach((targetSocket) => {
             if (targetSocket.readyState !== WebSocket.OPEN) return;
+
+            if (data.id) {
+              targetSocket.send(JSON.stringify({ ack: true, ackId: data.id, from: decoded.clientId }));
+            }
 
             if (data.payload && targetSocket.userAgent === 'insomnia/11.5.0') {
               const payload = data.payload;
