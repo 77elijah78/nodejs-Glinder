@@ -4,19 +4,43 @@ const User = require('../models/userModel');
 const { SECRET_KEY } = require('../config/keys');
 const ApiError = require('../utils/ApiError');
 const ActivityLog = require('../models/activityLogModel');
+const Notification = require('../models/notificationModel');
 
 async function logLogin(clientId, req) {
     try {
+        const ip = req.ip;
+        const ua = req.headers['user-agent'] || null;
         await ActivityLog.create({
             ownerId: clientId,
             type: 'auth.login',
             target: null,
-            metadata: {
-                ip: req.ip,
-                userAgent: req.headers['user-agent'] || null,
-                timestamp: new Date().toISOString()
-            }
+            metadata: { ip, userAgent: ua, timestamp: new Date().toISOString() }
         });
+
+        const recent = await ActivityLog.find({
+            ownerId: clientId,
+            type: 'auth.login'
+        }).sort({ createdAt: -1 }).limit(5).lean();
+
+        const seenIps = new Set(recent.filter((r) => r.metadata && r.metadata.ip).map((r) => r.metadata.ip));
+        const seenUAs = new Set(recent.filter((r) => r.metadata && r.metadata.userAgent).map((r) => r.metadata.userAgent));
+
+        const isNewIp = ip && !seenIps.has(ip);
+        const isNewUa = ua && !seenUAs.has(ua);
+
+        if (isNewIp || isNewUa) {
+            const parts = [];
+            if (isNewIp) parts.push(`IP: ${ip}`);
+            if (isNewUa) parts.push(`Device: ${ua}`);
+
+            await Notification.create({
+                ownerId: clientId,
+                title: 'New login detected',
+                body: `Login from ${parts.join(', ')}`,
+                level: 'warning',
+                metadata: { ip, userAgent: ua, isNewIp, isNewUa }
+            }).catch(() => {});
+        }
     } catch (err) {
         console.error('logLogin failed:', err.message);
     }
