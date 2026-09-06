@@ -3,6 +3,7 @@ const asyncHandler = require('../utils/asyncHandler');
 const ApiError = require('../utils/ApiError');
 const Notification = require('../models/notificationModel');
 const verifyToken = require('../middleware/authMiddleware');
+const { broadcastTo } = require('../services/wsBroadcast');
 
 const router = express.Router();
 router.use(verifyToken);
