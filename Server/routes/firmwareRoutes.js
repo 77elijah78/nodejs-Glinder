@@ -4,6 +4,7 @@ const ApiError = require('../utils/ApiError');
 const Firmware = require('../models/firmwareModel');
 const Device = require('../models/deviceModel');
 const verifyToken = require('../middleware/authMiddleware');
+const { broadcastTo } = require('../services/wsBroadcast');
 
 const router = express.Router();
 router.use(verifyToken);
@@ -73,6 +74,11 @@ router.post('/devices/:buttonId/firmware/progress', asyncHandler(async (req, res
         fw.currentVersion = fw.latestVersion;
         await fw.save();
     }
+
+    broadcastTo(req.userId, {
+        type: 'firmware.progress',
+        data: { buttonId: req.params.buttonId, progress: fw.progress, status: fw.status, log: fw.log }
+    });
 
     res.json(fw);
 }));
