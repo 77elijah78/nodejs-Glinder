@@ -1,5 +1,6 @@
 const express = require('express');
 const asyncHandler = require('../utils/asyncHandler');
+const ApiError = require('../utils/ApiError');
 const verifyToken = require('../middleware/authMiddleware');
 const ActivityLog = require('../models/activityLogModel');
 
@@ -28,6 +29,16 @@ router.post('/activity', asyncHandler(async (req, res) => {
         metadata: metadata || {}
     });
     res.status(201).json(log);
+}));
+
+router.delete('/activity', asyncHandler(async (req, res) => {
+    const olderThan = parseInt(req.query.olderThan || '30', 10);
+    if (olderThan <= 0) throw new ApiError(400, 'olderThan must be a positive number');
+
+    const cutoff = new Date(Date.now() - olderThan * 24 * 60 * 60 * 1000);
+    const result = await ActivityLog.deleteMany({ ownerId: req.userId, createdAt: { $lt: cutoff } });
+
+    res.json({ deleted: result.deletedCount || 0, cutoff });
 }));
 
 const logActivity = async (ownerId, type, target, metadata) => {
