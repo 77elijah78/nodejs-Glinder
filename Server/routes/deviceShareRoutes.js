@@ -4,7 +4,9 @@ const ApiError = require('../utils/ApiError');
 const Device = require('../models/deviceModel');
 const DeviceShare = require('../models/deviceShareModel');
 const User = require('../models/userModel');
+const Notification = require('../models/notificationModel');
 const verifyToken = require('../middleware/authMiddleware');
+const { broadcastTo } = require('../services/wsBroadcast');
 
 const router = express.Router();
 router.use(verifyToken);
@@ -35,6 +37,20 @@ router.post('/devices/:buttonId/share', asyncHandler(async (req, res) => {
             },
             { upsert: true, new: true, setDefaultsOnInsert: true }
         );
+
+        await Notification.create({
+            ownerId: target.clientId,
+            title: 'Device shared with you',
+            body: `Device ${device.buttonId} was shared with ${permission === 'control' ? 'control' : 'view'} permission`,
+            level: 'info',
+            metadata: { deviceId: device._id, buttonId: device.buttonId, permission: share.permission }
+        }).catch(() => {});
+
+        broadcastTo(target.clientId, {
+            type: 'device.shared',
+            data: { buttonId: device.buttonId, permission: share.permission }
+        });
+
         res.status(201).json(share);
     } catch (err) {
         if (err.code === 11000) throw new ApiError(409, 'Already shared');
