@@ -4,6 +4,7 @@ const ApiError = require('../utils/ApiError');
 const Scene = require('../models/sceneModel');
 const Device = require('../models/deviceModel');
 const verifyToken = require('../middleware/authMiddleware');
+const { broadcastTo } = require('../services/wsBroadcast');
 
 const router = express.Router();
 router.use(verifyToken);
@@ -68,6 +69,13 @@ router.post('/scenes/:id/run', asyncHandler(async (req, res) => {
     if (ops.length) await Device.bulkWrite(ops);
     scene.lastRunAt = new Date();
     await scene.save();
+
+    for (const action of scene.actions) {
+        broadcastTo(req.userId, {
+            type: 'scene.run',
+            data: { buttonId: action.buttonId, state: action.state, sceneId: scene._id }
+        });
+    }
 
     res.json({ message: 'Scene executed', applied: ops.length, lastRunAt: scene.lastRunAt });
 }));
