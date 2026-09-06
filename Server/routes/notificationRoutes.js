@@ -30,6 +30,12 @@ router.post('/notifications', asyncHandler(async (req, res) => {
         level: level || 'info',
         metadata: metadata || {}
     });
+
+    broadcastTo(req.userId, {
+        type: 'notification.created',
+        data: note
+    });
+
     res.status(201).json(note);
 }));
 
