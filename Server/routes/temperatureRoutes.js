@@ -2,7 +2,9 @@ const express = require('express');
 const asyncHandler = require('../utils/asyncHandler');
 const ApiError = require('../utils/ApiError');
 const TemperatureLog = require('../models/temperatureLogModel');
+const Notification = require('../models/notificationModel');
 const verifyToken = require('../middleware/authMiddleware');
+const { broadcastTo } = require('../services/wsBroadcast');
 
 const router = express.Router();
 router.use(verifyToken);
@@ -28,6 +30,22 @@ router.post('/devices/:buttonId/temperature', asyncHandler(async (req, res) => {
         humidity: typeof humidity === 'number' ? humidity : null,
         unit: unit || 'C'
     });
+
+    if (temperature >= 50) {
+        Notification.create({
+            ownerId: req.userId,
+            title: 'High temperature alert',
+            body: `Device ${req.params.buttonId} reported ${temperature}${unit || 'C'}`,
+            level: 'error',
+            metadata: { buttonId: req.params.buttonId, temperature, unit: unit || 'C' }
+        }).catch(() => {});
+
+        broadcastTo(req.userId, {
+            type: 'temperature.alert',
+            data: { buttonId: req.params.buttonId, temperature, unit: unit || 'C' }
+        });
+    }
+
     res.status(201).json(log);
 }));
 
