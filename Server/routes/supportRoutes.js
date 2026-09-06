@@ -2,7 +2,9 @@ const express = require('express');
 const asyncHandler = require('../utils/asyncHandler');
 const ApiError = require('../utils/ApiError');
 const SupportTicket = require('../models/supportTicketModel');
+const Notification = require('../models/notificationModel');
 const verifyToken = require('../middleware/authMiddleware');
+const { broadcastTo } = require('../services/wsBroadcast');
 
 const router = express.Router();
 router.use(verifyToken);
@@ -51,6 +53,22 @@ router.patch('/tickets/:id', asyncHandler(async (req, res) => {
         { new: true }
     );
     if (!ticket) throw new ApiError(404, 'Ticket not found');
+
+    if (updates.status && updates.status !== ticket.status) {
+        await Notification.create({
+            ownerId: req.userId,
+            title: 'Support ticket updated',
+            body: `Ticket "${ticket.subject}" is now ${updates.status}`,
+            level: 'info',
+            metadata: { ticketId: ticket._id, status: updates.status }
+        }).catch(() => {});
+
+        broadcastTo(req.userId, {
+            type: 'ticket.updated',
+            data: { ticketId: ticket._id, status: updates.status, subject: ticket.subject }
+        });
+    }
+
     res.json(ticket);
 }));
 
